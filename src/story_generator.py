@@ -7,7 +7,7 @@ from google.genai import types
 from config.settings import STORY_DIR
 
 def generate_story():
-    print("🧠 Generating Dynamic, Fast-Paced Story using Gemini (With Fallback)...")
+    print("🧠 Generating Dynamic, Fast-Paced Story using Gemini (With Hook & Fallback)...")
     
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
@@ -37,29 +37,32 @@ def generate_story():
     
     selected_genre = random.choice(genres)
     
-    # 🌟 ম্যাজিক ট্রিক: সিন সংখ্যা ৭ থেকে ২৫ এর মধ্যে র‍্যান্ডমলি সিলেক্ট হবে!
-    scene_count = random.randint(7, 25) 
+    # 🌟 ম্যাজিক ট্রিক: সিন সংখ্যা ৭ থেকে ১৩ এর মধ্যে র‍্যান্ডমলি সিলেক্ট হবে!
+    scene_count = random.randint(7, 13) 
     
     # প্রতি সিন আনুমানিক ৪ সেকেন্ড ধরে মোট সময় ক্যালকুলেট করা হচ্ছে (Fast pacing)
     approx_duration = scene_count * 4 
 
-    # 🌟 ডায়নামিক প্রম্পট (ছোট ও দ্রুত ন্যারেশন)
+    # 🌟 ডায়নামিক প্রম্পট (The Hook লজিক সহ ছোট ও দ্রুত ন্যারেশন)
     prompt = f"""
     You are a professional YouTube Shorts scriptwriter. Write a short, engaging, and perfectly structured Bengali story script for an approximately {approx_duration}-second YouTube Shorts video. 
 
     Target Topic/Category: {selected_genre}
 
-    The story must have a clear beginning, middle, and end. The narrative should flow smoothly and logically. Do NOT just write isolated dialogues or random phrases. Tell a complete story.
-
     The script must be divided into exactly {scene_count} scenes.
 
-    For each scene, provide two things:
+    🔥 CRITICAL RULE FOR SCENE 1 (THE HOOK):
+    - The first 3 seconds are crucial! Scene 1 MUST be a "Scroll-Stopper".
+    - "narration" for Scene 1: Must start with a shocking, mysterious, or highly energetic hook (e.g., 'কেউ বিশ্বাস করবে না কী ঘটলো!', 'এই জঙ্গলে কেউ ঢোকে না!', 'হঠাৎ আকাশ থেকে পড়লো এক...'). Keep it VERY SHORT.
+    - "image_prompt" for Scene 1: Highly vibrant, weird, or surprising visual. Use terms like "extreme close-up", "dramatic lighting", "shocking scene", "ultra-colorful, 3D Pixar style".
+
+    For the rest of the scenes (Scene 2 to End), provide two things:
     1. "narration" (Bengali): A meaningful but VERY SHORT sentence telling the story. Keep it punchy and concise so it fits within 2-3 seconds per scene. Do not use long, complex sentences. Do not use isolated exclamations like "ওমা!", "হায় হায়!", write proper sentences.
     2. "image_prompt" (English): A highly detailed description for an AI image generator to create the scene. Describe the character, action, setting, lighting, and mood. Ensure it perfectly matches the narration. Include style tags like "3D Pixar style, highly detailed, colorful, wide landscape, full body character visible".
 
     Rules:
     - The story must be in Bengali.
-    - Create a clear plot: Introduce a character, present a problem, show a magical or clever solution, and end with a moral or happy conclusion.
+    - Create a clear plot: Hook -> Introduce Problem -> Show a magical/clever solution -> End with a moral or happy conclusion.
     - The output MUST be in valid JSON format only, following the exact structure below. Do not include markdown code blocks.
 
     JSON Format:
@@ -69,8 +72,13 @@ def generate_story():
         "scenes": [
             {{
                 "scene_number": 1,
-                "narration": "এক গ্রামে বাস করতো ছোট্ট সাহসী ছেলে রানা।",
-                "image_prompt": "3D Pixar style, cute cartoon boy with black hair standing in a vibrant green village, smiling bravely, wide angle, highly detailed..."
+                "narration": "কেউ বিশ্বাস করবে না এই জঙ্গলে কী লুকিয়ে আছে!",
+                "image_prompt": "3D Pixar style, extreme close-up of a glowing magical chest with neon colors in a dark mysterious forest, dramatic lighting, highly detailed..."
+            }},
+            {{
+                "scene_number": 2,
+                "narration": "ছোট্ট রানা ভুল করে সেই জাদুর বাক্সটি খুলে ফেললো।",
+                "image_prompt": "3D Pixar style, cute cartoon boy opening a glowing chest, bright light coming out, wide angle, highly detailed..."
             }}
         ]
     }}
