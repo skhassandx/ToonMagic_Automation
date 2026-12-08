@@ -6,9 +6,10 @@ from google import genai
 from google.genai import types
 from config.settings import STORY_DIR
 
+
 def generate_story():
     print("🧠 Generating Dynamic, Fast-Paced Story using Gemini (With Hook & Fallback)...")
-    
+
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         print("❌ CRITICAL ERROR: GEMINI_API_KEY not found!")
@@ -34,18 +35,15 @@ def generate_story():
         "অলসতার পরিণতি নিয়ে মজার গল্প (Laziness)", "দানশীলতা ও অপরকে সাহায্য করার গল্প (Charity/Helping)",
         "কৃষক ও তার পোষা প্রাণীর বন্ধুত্বের গল্প (Farmer & Pets)", "ভবিষ্যতের আধুনিক দুনিয়া নিয়ে মজার গল্প (Future World)"
     ]
-    
-    selected_genre = random.choice(genres)
-    
-    # 🌟 ম্যাজিক ট্রিক: সিন সংখ্যা ৭ থেকে ১৩ এর মধ্যে র‍্যান্ডমলি সিলেক্ট হবে!
-    scene_count = random.randint(7, 13) 
-    
-    # প্রতি সিন আনুমানিক ৪ সেকেন্ড ধরে মোট সময় ক্যালকুলেট করা হচ্ছে (Fast pacing)
-    approx_duration = scene_count * 4 
 
-    # 🌟 ডায়নামিক প্রম্পট (The Hook লজিক সহ ছোট ও দ্রুত ন্যারেশন)
+    selected_genre = random.choice(genres)
+
+    # 🌟 সিন সংখ্যা ৭ থেকে ১৩ এর মধ্যে র‍্যান্ডমলি সিলেক্ট হবে
+    scene_count = random.randint(7, 13)
+    approx_duration = scene_count * 4
+
     prompt = f"""
-    You are a professional YouTube Shorts scriptwriter. Write a short, engaging, and perfectly structured Bengali story script for an approximately {approx_duration}-second YouTube Shorts video. 
+    You are a professional YouTube Shorts scriptwriter. Write a short, engaging, and perfectly structured Bengali story script for an approximately {approx_duration}-second YouTube Shorts video.
 
     Target Topic/Category: {selected_genre}
 
@@ -84,21 +82,23 @@ def generate_story():
     }}
     """
 
- # 🌟 ১. প্রাইমারি ভেরিফাইড ফ্রি মডেল লিস্ট
+    # 🌟 ১. 404/429 দেওয়া পুরনো মডেল বাদ দিয়ে সক্রিয় মডেলগুলো সামনে রাখা হয়েছে
     primary_models = [
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
-        "gemini-2.5-flash-lite",
         "gemini-3.8-flash",
         "gemini-3.6-flash",
-        "gemini-3-flash",
         "gemini-4-hydrogen",
     ]
 
-    # 🌟 ২. অটো-ডিসকভারি: API থেকে বর্তমানে সক্রিয় টেক্সট মডেলগুলো অটো খুঁজে বের করা
+    # 🌟 ২. অটো-ডিসকভারি: 404/429 বা হেভি মডেলগুলো বাদ দিয়ে সক্রিয় টেক্সট মডেল খুঁজে বের করা
     discovered_models = []
     try:
-        skip_keywords = ("tts", "image", "banana", "embedding", "decision", "transcribe", "robotics", "lyria", "genie", "veo", "pro")
+        skip_keywords = (
+            "tts", "image", "banana", "embedding", "decision", "transcribe",
+            "robotics", "lyria", "genie", "veo", "pro", "omni", "carbon",
+            "neon", "argon", "2.5-flash", "3-flash"
+        )
         for m in client.models.list():
             raw_name = getattr(m, "name", "") or ""
             clean_name = raw_name.replace("models/", "")
@@ -112,7 +112,6 @@ def generate_story():
     except Exception as list_err:
         print(f"⚠️ Could not auto-fetch model list: {list_err}")
 
-    # প্রাইমারি + অটো-ডিসকভার করা সব মডেল একসাথে
     models_to_try = primary_models + discovered_models
     print(f"📋 Active fallback model queue ({len(models_to_try)} models): {models_to_try}")
 
@@ -148,7 +147,6 @@ def generate_story():
             except Exception as e:
                 err_str = str(e)
                 print(f"⚠️ {model_name} failed: {err_str}")
-                # 404 বা কোটা না থাকলে দেরি না করে পরের মডেলে যাবে; 503 হলে ৩ সেকেন্ড থামবে
                 if "503" in err_str:
                     time.sleep(3)
                 else:
