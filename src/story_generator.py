@@ -84,10 +84,41 @@ def generate_story():
     }}
     """
 
-    # 🌟 আপনার আগের মতো মাল্টিপল মডেল ফলব্যাক সিস্টেম (৩.৬ কে প্রাইমারি হিসেবে রাখা হয়েছে)
-    models_to_try = ['gemini-3.6-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.0-flash']
+ # 🌟 ১. প্রাইমারি ভেরিফাইড ফ্রি মডেল লিস্ট
+    primary_models = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-2.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3-flash",
+        "gemini-4-hydrogen",
+    ]
 
-    for attempt in range(3): 
+    # 🌟 ২. অটো-ডিসকভারি: API থেকে বর্তমানে সক্রিয় টেক্সট মডেলগুলো অটো খুঁজে বের করা
+    discovered_models = []
+    try:
+        skip_keywords = ("tts", "image", "banana", "embedding", "decision", "transcribe", "robotics", "lyria", "genie", "veo", "pro")
+        for m in client.models.list():
+            raw_name = getattr(m, "name", "") or ""
+            clean_name = raw_name.replace("models/", "")
+            methods = getattr(m, "supported_actions", None) or getattr(m, "supported_generation_methods", None) or []
+
+            if "generateContent" in methods and clean_name.startswith("gemini-"):
+                lower_name = clean_name.lower()
+                if not any(bad in lower_name for bad in skip_keywords):
+                    if clean_name not in primary_models and clean_name not in discovered_models:
+                        discovered_models.append(clean_name)
+    except Exception as list_err:
+        print(f"⚠️ Could not auto-fetch model list: {list_err}")
+
+    # প্রাইমারি + অটো-ডিসকভার করা সব মডেল একসাথে
+    models_to_try = primary_models + discovered_models
+    print(f"📋 Active fallback model queue ({len(models_to_try)} models): {models_to_try}")
+
+    story_path = os.path.join(STORY_DIR, "story.json")
+
+    for attempt in range(2):
         for model_name in models_to_try:
             try:
                 print(f"🔄 Attempting with model: {model_name} | Scenes: {scene_count} | Duration: ~{approx_duration}s (Attempt {attempt+1})...")
@@ -100,25 +131,28 @@ def generate_story():
                     )
                 )
 
-                story_text = response.text.strip()
+                story_text = (response.text or "").strip()
                 if story_text.startswith("```json"):
-                    story_text = story_text.replace("```json", "").replace("```", "").strip()
+                    story_text = story_text.replace("```json", "", 1).replace("```", "").strip()
                 elif story_text.startswith("```"):
-                    story_text = story_text.replace("```", "").strip()
+                    story_text = story_text.replace("```", "", 1).replace("```", "").strip()
 
                 story_data = json.loads(story_text)
 
-                story_path = os.path.join(STORY_DIR, 'story.json')
-                with open(story_path, 'w', encoding='utf-8') as f:
+                with open(story_path, "w", encoding="utf-8") as f:
                     json.dump(story_data, f, ensure_ascii=False, indent=4)
 
                 print(f"✅ Success! Generated with {model_name} | Genre: {selected_genre} | Scenes: {scene_count}")
                 return True
 
             except Exception as e:
-                print(f"⚠️ {model_name} failed: {e}")
-                print("⏳ Waiting 5 seconds before trying the next model...")
-                time.sleep(5) 
+                err_str = str(e)
+                print(f"⚠️ {model_name} failed: {err_str}")
+                # 404 বা কোটা না থাকলে দেরি না করে পরের মডেলে যাবে; 503 হলে ৩ সেকেন্ড থামবে
+                if "503" in err_str:
+                    time.sleep(3)
+                else:
+                    time.sleep(1)
 
-    print("❌ Failed to generate story after all retries and model fallbacks.")
+    print("❌ Failed to generate story after trying all available models.")
     return False
