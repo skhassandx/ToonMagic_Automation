@@ -7,10 +7,8 @@ from io import BytesIO
 from PIL import Image, ImageFilter
 from config.settings import IMAGES_DIR
 
-# স্ক্রিনশটে দৃশ্যমান Cloudflare-hosted Text-to-Image মডেলগুলোর Copy ID এখানে বসান
-# (নিচের ID-গুলো সাধারণ ফরম্যাট অনুযায়ী দেওয়া; আপনার Copy ID বাটনে ক্লিক করে সঠিক ID মিলিয়ে নেবেন)
+# সক্রিয় Cloudflare Text-to-Image মডেল লিস্ট (multipart এরর দেওয়া flux-2-klein-9b বাদ দেওয়া হয়েছে)
 ACTIVE_IMAGE_MODELS = [
-    "@cf/black-forest-labs/flux-2-klein-9b",
     "@cf/black-forest-labs/flux-1-schnell",
     "@cf/black-forest-labs/flux-2-klein-4b",
     "@cf/black-forest-labs/flux-2-dev",
@@ -97,11 +95,11 @@ def generate_images(story_path):
                         break
                     else:
                         print(f"⚠️ Cloudflare Error {response.status_code}: {response.text}")
-                        time.sleep(4)
+                        time.sleep(3)
 
                 except Exception as e:
                     print(f"⚠️ Request failed on {model}: {e}. Retrying...")
-                    time.sleep(4)
+                    time.sleep(3)
 
             if image_downloaded:
                 break
